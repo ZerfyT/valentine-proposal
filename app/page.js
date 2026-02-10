@@ -1,64 +1,120 @@
-import Image from "next/image";
+"use client";
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import confetti from "canvas-confetti";
 
 export default function Home() {
+  const [noCount, setNoCount] = useState(0);
+  const [yesPressed, setYesPressed] = useState(false);
+  const [noButtonPos, setNoButtonPos] = useState({ x: 0, y: 0 });
+
+  const yesButtonSize = noCount * 10 + 16;
+
+  const handleNoClick = () => {
+    // Prevent movement after too many clicks
+
+    // Prevent overlapping with the Yes button Randomly move the button when clicked
+    const newX = (Math.random() - 0.5) * 300; // Random x between -150 and 150
+    const newY = (Math.random() - 0.5) * 200; // Random y between -100 and 100
+    setNoButtonPos({ x: newX, y: newY });
+    setNoCount(noCount + 1);
+  };
+
+  const handleYesClick = async () => {
+    setYesPressed(true);
+    confetti({
+      particleCount: 350,
+      spread: 120,
+      origin: { y: 0.6 },
+      colors: ["#ff0000", "#ff69b4", "#ffffff"],
+      zIndex: 9999,
+      gravity: 0.6,
+      shapes: ["square", "circle", "star"],
+    });
+
+    // Send the real-time email notification
+    await fetch("/api/send", { method: "POST" });
+  };
+
+  const getNoButtonText = () => {
+    const phrases = [
+      "No",
+      "Are you sure?",
+      "Really sure?",
+      "Think again!",
+      "Last chance!",
+      "Surely not?",
+      "You might regret this!",
+      "Give it another thought!",
+      "Are you absolutely sure?",
+      "This could be a mistake!",
+      "Have a heart!",
+      "Don't be so cold!",
+      "Change of mind?",
+      "Is that your final answer?",
+      "You're breaking my heart ;(",
+      "Please say yes!",
+      "I promise it'll be fun!",
+      "Don't make me sad!",
+      "Let's make memories together!",
+      "You won't regret it!",
+      "Be my Valentine!",
+      "Say yes for a surprise!",
+      "Your heart will thank you!",
+      "Don't let this chance slip away!",
+      "You + Me = ❤️",
+      "I believe in us!",
+      "Let's write our love story!",
+    ];
+    return phrases[Math.min(noCount, phrases.length - 1)];
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="flex min-h-screen items-center justify-center bg-pink-100 font-sans">
+      <main className="flex min-h-screen w-full flex-col items-center justify-center py-32 px-16">
+        {yesPressed ? (
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="text-center"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+            <img
+              src="https://media.tenor.com/KGnViErYaD8AAAAi/abra%C3%A7ourso.gif"
+              alt="Happy Bears"
+              className="mx-auto mb-4"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+            <h1 className="text-4xl font-bold text-pink-600">
+              Yay!!! See you on the 14th! ❤️
+            </h1>
+          </motion.div>
+        ) : (
+          <>
+            <img
+              src="https://media.tenor.com/ZhNxfL0GmoMAAAAi/mocha-bear-hearts.gif"
+              alt="Cute Bear"
+              className="h-50"
+            />
+            <h1 className="text-4xl text-center font-bold my-8 text-pink-600">
+              Will you be my Valentine?
+            </h1>
+            <div className="flex items-center gap-4">
+              <button
+                className="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition-all"
+                style={{ fontSize: `${yesButtonSize}px` }}
+                onClick={handleYesClick}
+              >
+                Yes
+              </button>
+              <motion.button
+                animate={{ x: noButtonPos.x, y: noButtonPos.y }}
+                onClick={handleNoClick}
+                className="bg-red-500 text-white font-bold py-2 px-4 rounded-lg"
+              >
+                {getNoButtonText()}
+              </motion.button>
+            </div>
+          </>
+        )}
       </main>
     </div>
   );
