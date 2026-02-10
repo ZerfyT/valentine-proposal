@@ -1,121 +1,209 @@
 "use client";
-import React, { useState } from "react";
-import { motion } from "framer-motion";
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
+
+// Floating Hearts Component
+const FloatingHearts = () => {
+  const [hearts, setHearts] = useState([]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setHearts((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          left: Math.random() * 100,
+          animationDuration: Math.random() * 3 + 4,
+          opacity: Math.random() * 0.5 + 0.3,
+        },
+      ]);
+    }, 500);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Use a fixed cleanup to remove old hearts to prevent memory leaks
+  useEffect(() => {
+    const cleanup = setInterval(() => {
+      setHearts((prev) => prev.filter((h) => Date.now() - h.id < 6000));
+    }, 1000);
+    return () => clearInterval(cleanup);
+  }, []);
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      {hearts.map((heart) => (
+        <motion.div
+          key={heart.id}
+          initial={{ y: "110vh", opacity: 0 }}
+          animate={{ y: "-10vh", opacity: heart.opacity }}
+          transition={{ duration: heart.animationDuration, ease: "linear" }}
+          className="absolute text-pink-300 text-2xl"
+          style={{ left: `${heart.left}%` }}
+        >
+          ❤️
+        </motion.div>
+      ))}
+    </div>
+  );
+};
 
 export default function Home() {
   const [noCount, setNoCount] = useState(0);
   const [yesPressed, setYesPressed] = useState(false);
   const [noButtonPos, setNoButtonPos] = useState({ x: 0, y: 0 });
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const yesButtonSize = noCount * 10 + 16;
 
   const handleNoClick = () => {
-    // Prevent movement after too many clicks
-
-    // Prevent overlapping with the Yes button Randomly move the button when clicked
-    const newX = (Math.random() - 0.5) * 300; // Random x between -150 and 150
-    const newY = (Math.random() - 0.5) * 200; // Random y between -100 and 100
+    const newX = (Math.random() - 0.5) * 300;
+    const newY = (Math.random() - 0.5) * 200;
     setNoButtonPos({ x: newX, y: newY });
     setNoCount(noCount + 1);
   };
 
   const handleYesClick = async () => {
     setYesPressed(true);
-    confetti({
-      particleCount: 350,
-      spread: 120,
-      origin: { y: 0.6 },
-      colors: ["#ff0000", "#ff69b4", "#ffffff"],
-      zIndex: 9999,
-      gravity: 0.6,
-      shapes: ["square", "circle", "star"],
-    });
+    const duration = 15 * 1000;
+    const animationEnd = Date.now() + duration;
+    const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
 
-    // Send the real-time email notification
-    await fetch("/api/send", { method: "POST" });
+    const randomInRange = (min, max) => Math.random() * (max - min) + min;
+
+    const interval = setInterval(function () {
+      const timeLeft = animationEnd - Date.now();
+
+      if (timeLeft <= 0) {
+        return clearInterval(interval);
+      }
+
+      const particleCount = 50 * (timeLeft / duration);
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+      });
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+      });
+    }, 250);
+
+    // Send email
+    try {
+      await fetch("/api/send", { method: "POST" });
+    } catch (e) {
+      console.error("Failed to send notification", e);
+    }
   };
 
   const getNoButtonText = () => {
     const phrases = [
-      "No",
-      "Are you sure?",
-      "Really sure?",
-      "Think again!",
-      "Last chance!",
-      "Surely not?",
-      "You might regret this!",
-      "Give it another thought!",
-      "Are you absolutely sure?",
-      "This could be a mistake!",
-      "Have a heart!",
-      "Don't be so cold!",
-      "Change of mind?",
-      "Is that your final answer?",
-      "You're breaking my heart ;(",
-      "Please say yes!",
-      "I promise it'll be fun!",
-      "Don't make me sad!",
-      "Let's make memories together!",
-      "You won't regret it!",
-      "Be my Valentine!",
-      "Say yes for a surprise!",
-      "Your heart will thank you!",
-      "Don't let this chance slip away!",
-      "You + Me = ❤️",
-      "I believe in us!",
+      "No", "Are you sure?", "Really sure?", "Think again!", "Last chance!",
+      "Surely not?", "You might regret this!", "Give it another thought!",
+      "Are you absolutely sure?", "This could be a mistake!", "Have a heart!",
+      "Don't be so cold!", "Change of mind?", "Is that your final answer?",
+      "You're breaking my heart ;(", "Please say yes!", "I promise it'll be fun!",
+      "Don't make me sad!", "Let's make memories together!", "You won't regret it!",
+      "Be my Valentine!", "Say yes for a surprise!", "Your heart will thank you!",
+      "Don't let this chance slip away!", "You + Me = ❤️", "I believe in us!",
       "Let's write our love story!",
     ];
     return phrases[Math.min(noCount, phrases.length - 1)];
   };
 
+  if (!isClient) return null; // Prevent hydration mismatch
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-pink-100 font-sans">
-      <main className="flex min-h-screen w-full flex-col items-center justify-center py-32 px-16">
-        {yesPressed ? (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="text-center"
-          >
-            <img
-              src="https://media.tenor.com/KGnViErYaD8AAAAi/abra%C3%A7ourso.gif"
-              alt="Happy Bears"
-              className="mx-auto mb-4"
-            />
-            <h1 className="text-4xl font-bold text-pink-600">
-              Yay!!! See you on the 14th! ❤️
-            </h1>
-          </motion.div>
-        ) : (
-          <>
-            <img
-              src="https://media.tenor.com/ZhNxfL0GmoMAAAAi/mocha-bear-hearts.gif"
-              alt="Cute Bear"
-              className="h-50"
-            />
-            <h1 className="text-4xl text-center font-bold my-8 text-pink-600">
-              Will you be my Valentine?
-            </h1>
-            <div className="flex items-center gap-4">
-              <button
-                className="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition-all"
-                style={{ fontSize: `${yesButtonSize}px` }}
-                onClick={handleYesClick}
-              >
-                Yes
-              </button>
-              <motion.button
-                animate={{ x: noButtonPos.x, y: noButtonPos.y }}
-                onClick={handleNoClick}
-                className="bg-red-500 text-white font-bold py-2 px-4 rounded-lg"
-              >
-                {getNoButtonText()}
-              </motion.button>
-            </div>
-          </>
-        )}
-      </main>
+    <div className="relative flex min-h-screen items-center justify-center p-4 overflow-hidden">
+      <FloatingHearts />
+
+      <motion.main
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.5 }}
+        className="glass relative z-10 flex flex-col items-center justify-center p-8 md:p-12 rounded-3xl shadow-2xl max-w-2xl w-full mx-4 text-center border-white/50"
+      >
+        <AnimatePresence mode="wait">
+          {yesPressed ? (
+            <motion.div
+              key="success"
+              initial={{ scale: 0, rotate: -10 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", stiffness: 200, damping: 15 }}
+              className="flex flex-col items-center"
+            >
+              <motion.img
+                src="https://media.tenor.com/KGnViErYaD8AAAAi/abra%C3%A7ourso.gif"
+                alt="Happy Bears"
+                className="w-64 h-64 object-cover rounded-full shadow-lg mb-6 border-4 border-white"
+                initial={{ y: 20 }}
+                animate={{ y: 0 }}
+                transition={{ repeat: Infinity, repeatType: "reverse", duration: 1.5 }}
+              />
+              <h1 className="text-5xl md:text-6xl font-bold font-display text-pink-600 mb-4 drop-shadow-sm">
+                Yay!!! See you on the 14th! ❤️
+              </h1>
+              <p className="text-xl text-pink-800 font-sans opacity-90">
+                I knew you'd say yes! 😉
+              </p>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="proposal"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex flex-col items-center w-full"
+            >
+              <div className="relative mb-8 group">
+                <div className="absolute -inset-1 bg-gradient-to-r from-pink-400 to-purple-400 rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
+                <img
+                  src="https://media.tenor.com/ZhNxfL0GmoMAAAAi/mocha-bear-hearts.gif"
+                  alt="Cute Bear"
+                  className="relative w-48 h-48 object-contain drop-shadow-md transform transition-transform group-hover:scale-105 duration-300"
+                />
+              </div>
+
+              <h1 className="text-5xl md:text-6xl font-bold font-display text-pink-600 mb-8 leading-tight drop-shadow-sm">
+                Will you be my Valentine?
+              </h1>
+
+              <div className="flex flex-col md:flex-row items-center justify-center gap-6 w-full relative h-32 md:h-20">
+                <motion.button
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="bg-gradient-to-r from-green-400 to-emerald-500 hover:from-green-500 hover:to-emerald-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:-translate-y-1"
+                  style={{ fontSize: `${yesButtonSize}px` }}
+                  onClick={handleYesClick}
+                >
+                  Yes
+                </motion.button>
+
+                <motion.button
+                  animate={{ x: noButtonPos.x, y: noButtonPos.y }}
+                  onHoverStart={handleNoClick}
+                  onClick={handleNoClick}
+                  className="bg-white text-pink-500 border-2 border-pink-200 hover:bg-pink-50 hover:border-pink-300 font-bold py-3 px-8 rounded-full shadow-md transition-all duration-200 whitespace-nowrap min-w-[120px]"
+                >
+                  {getNoButtonText()}
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.main>
+
+      <div className="absolute bottom-4 text-pink-800/40 text-sm font-display">
+        Made with ❤️
+      </div>
     </div>
   );
 }
