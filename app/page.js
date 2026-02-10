@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 
@@ -59,12 +59,37 @@ export default function Home() {
     setIsClient(true);
   }, []);
 
-  const yesButtonSize = noCount * 10 + 16;
+  const yesButtonSize = noCount * 4 + 16;
+
+  const noBtnRef = useRef(null);
 
   const handleNoClick = () => {
-    const newX = (Math.random() - 0.5) * 300;
-    const newY = (Math.random() - 0.5) * 200;
-    setNoButtonPos({ x: newX, y: newY });
+    if (typeof window === "undefined" || !noBtnRef.current) return;
+
+    const btnRect = noBtnRef.current.getBoundingClientRect();
+    const btnWidth = btnRect.width;
+    const btnHeight = btnRect.height;
+
+    const screenW = window.innerWidth;
+    const screenH = window.innerHeight;
+    const padding = 20;
+
+    const originX = btnRect.left - noButtonPos.x;
+    const originY = btnRect.top - noButtonPos.y;
+
+    const minFx = padding;
+    const maxFx = screenW - btnWidth - padding;
+
+    const minFy = padding;
+    const maxFy = screenH - btnHeight - padding;
+
+    const randomFx = Math.random() * (maxFx - minFx) + minFx;
+    const randomFy = Math.random() * (maxFy - minFy) + minFy;
+
+    const nextX = randomFx - originX;
+    const nextY = randomFy - originY;
+
+    setNoButtonPos({ x: nextX, y: nextY });
     setNoCount(noCount + 1);
   };
 
@@ -100,7 +125,7 @@ export default function Home() {
     try {
       await fetch("/api/send", { method: "POST" });
     } catch (e) {
-      console.error("Failed to send notification", e);
+      console.error("Failed to send email notification", e);
     }
   };
 
@@ -178,20 +203,35 @@ export default function Home() {
 
               <div className="flex flex-col md:flex-row items-center justify-center gap-6 w-full relative h-32 md:h-20">
                 <motion.button
-                  whileHover={{ scale: 1.1 }}
+                  whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="bg-gradient-to-r from-green-400 to-emerald-500 hover:from-green-500 hover:to-emerald-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:-translate-y-1"
+                  animate={{
+                    scale: [1, 1.05, 1],
+                    boxShadow: [
+                      "0 0 0 0 rgba(34, 197, 94, 0.7)",
+                      "0 0 0 10px rgba(34, 197, 94, 0)",
+                      "0 0 0 0 rgba(34, 197, 94, 0)"
+                    ]
+                  }}
+                  transition={{
+                    scale: { duration: 0.2 },
+                    boxShadow: { duration: 1.5, repeat: Infinity }
+                  }}
+                  className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold py-4 px-8 rounded-full shadow-lg duration-200 flex items-center gap-2 z-10"
                   style={{ fontSize: `${yesButtonSize}px` }}
                   onClick={handleYesClick}
                 >
-                  Yes
+                  <span>Yes</span>
+                  <span className="text-xl">💖</span>
                 </motion.button>
 
                 <motion.button
+                  ref={noBtnRef}
                   animate={{ x: noButtonPos.x, y: noButtonPos.y }}
-                  onHoverStart={handleNoClick}
+                  transition={{ rotate: { duration: 0.3, ease: "easeInOut" } }}
                   onClick={handleNoClick}
-                  className="bg-white text-pink-500 border-2 border-pink-200 hover:bg-pink-50 hover:border-pink-300 font-bold py-3 px-8 rounded-full shadow-md transition-all duration-200 whitespace-nowrap min-w-[120px]"
+                  className="bg-white/80 backdrop-blur-sm text-pink-500 border-2 border-pink-200 hover:bg-pink-50 hover:border-pink-400 font-bold py-4 px-8 rounded-full shadow-lg duration-200 whitespace-nowrap z-50"
+                  whileHover={{ scale: 1.1, rotate: Math.random() * 10 - 5 }}
                 >
                   {getNoButtonText()}
                 </motion.button>
@@ -201,8 +241,29 @@ export default function Home() {
         </AnimatePresence>
       </motion.main>
 
-      <div className="absolute bottom-4 text-pink-800/40 text-sm font-display">
-        Made with ❤️
+      <div className="absolute bottom-4 text-center text-pink-800/60 text-sm font-display z-50">
+        <p>
+          Made with ❤️ by{" "}
+          <a
+            href="https://github.com/zerfyt"
+            className="hover:text-pink-600 underline decoration-pink-400/50 hover:decoration-pink-600 transition-colors"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ZerfyT
+          </a>
+        </p>
+        <p className="text-xs mt-1 opacity-75">
+          Inspired by{" "}
+          <a
+            href="https://mewtru.com/valentine"
+            className="hover:text-pink-600 transition-colors"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Mewtru
+          </a>
+        </p>
       </div>
     </div>
   );
